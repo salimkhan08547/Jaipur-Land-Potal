@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GeoHarmonize Land Portal – SIH 26013</title>
+<meta name="claude:search" content="Urban land record portal prototype for SIH 26013. Plot owners log in with mobile and OTP to see their parcel boundary map, area, land use, tax status and request corrections; officers log in to harmonize drone, GNSS and cadastral data and approve requests. Sample data only, similar to a Bhulekh or NAKSHA land records portal.">
+<style>
+:root{--bg:#f6f8f5;--fg:#14211a;--mut:#58675e;--card:#fff;--ac:#1f7a4d;--ac2:#e8f3ec;--bd:#d9e2dc;--warn:#b45309;--bad:#b91c1c;--bl:#2563eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1511;--fg:#e8f0ea;--mut:#9bb0a2;--card:#16201a;--ac:#4cc58a;--ac2:#1b2e23;--bd:#27382d;--warn:#f59e0b;--bad:#f87171;--bl:#60a5fa}}
+:root[data-theme="dark"]{--bg:#0e1511;--fg:#e8f0ea;--mut:#9bb0a2;--card:#16201a;--ac:#4cc58a;--ac2:#1b2e23;--bd:#27382d;--warn:#f59e0b;--bad:#f87171;--bl:#60a5fa}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1150px;margin:0 auto;padding:0 14px 30px}
+header{padding:14px 0 6px}
+header b{color:var(--ac);font-size:20px}
+header small{color:var(--mut);display:block}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.steps button{flex:1;min-width:110px;padding:9px 6px;border:1px solid var(--bd);background:var(--card);color:var(--mut);border-radius:10px;cursor:pointer;font-size:13px;font-weight:600}
+.steps button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.steps button.done:not(.on){color:var(--ac);border-color:var(--ac)}
+.main{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+@media(max-width:820px){.main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+canvas{width:100%;height:420px;display:block;border-radius:10px;background:var(--ac2);cursor:pointer}
+.tg{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mut)}
+.tg label{cursor:pointer}
+h3{margin:0 0 8px;font-size:17px}
+p{margin:6px 0;color:var(--mut);font-size:14px}
+.btn{background:var(--ac);color:#fff;border:0;padding:10px 16px;border-radius:9px;font-weight:600;cursor:pointer;font-size:14px;margin:4px 6px 4px 0}
+.btn.s{background:var(--ac2);color:var(--ac)}
+.tw{overflow-x:auto;max-height:260px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mut);position:sticky;top:0;background:var(--card)}
+tr.cl{cursor:pointer}tr.sel{background:var(--ac2)}
+.pill{padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.ok{background:var(--ac2);color:var(--ac)}.wn{background:rgba(180,83,9,.15);color:var(--warn)}.bd{background:rgba(185,28,28,.13);color:var(--bad)}
+.kp{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.kp div{flex:1;min-width:90px;background:var(--ac2);border-radius:10px;padding:8px;text-align:center;font-size:12px;color:var(--mut)}
+.kp b{display:block;font-size:20px;color:var(--ac)}
+input[type=range]{width:100%}
+.box{background:var(--ac2);border-radius:10px;padding:10px;font-size:13px;margin:8px 0}
+textarea{width:100%;height:120px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;font:12px ui-monospace,monospace}
+
+.top{display:flex;justify-content:space-between;align-items:center;padding:12px 0;gap:10px;flex-wrap:wrap}
+.top b{color:var(--ac);font-size:20px}
+.chip{background:var(--ac2);color:var(--ac);padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-right:8px}
+.lg{max-width:440px;margin:20px auto}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}
+label.f{display:block;font-size:13px;color:var(--mut);margin-top:10px}
+input[type=text],input[type=password],select,textarea.ip{width:100%;padding:10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--fg);font-size:15px;margin-top:4px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
+.demo{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.demo span{cursor:pointer;background:var(--ac2);color:var(--ac);border-radius:8px;padding:3px 9px;font-size:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:820px){.g2{grid-template-columns:1fr}}
+.dl td:first-child{color:var(--mut);width:42%}
+.rq{margin:14px 0}
+
+.band{background:linear-gradient(135deg,#1f7a4d,#0d3b27);color:#fff;border-radius:18px;padding:28px}
+.band h1{margin:10px 0;font-size:clamp(24px,4vw,38px);line-height:1.15;color:#fff}
+.band p{color:#d5eadd;font-size:16px}
+.band .tag2{background:rgba(255,255,255,.18);padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600}
+.band .kp div{background:rgba(255,255,255,.14);color:#d5eadd}.band .kp b{color:#fff}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start;margin-top:6px}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+.foot{margin-top:24px;padding:16px 0;border-top:1px solid var(--bd);color:var(--mut);font-size:12px}
+.srch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.srch input,.srch select{flex:1;min-width:150px;margin:0}
+.big{font-size:26px;font-weight:700;color:var(--ac)}
+.tl{border-left:3px solid var(--ac);padding-left:12px;margin:8px 0 8px 6px}
+.tl div{margin-bottom:12px;font-size:14px}.tl small{color:var(--mut);display:block}
+canvas.lc{height:260px}
+
+.nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:30;border-bottom:1px solid var(--bd)}
+.nl{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.nl a{cursor:pointer;color:var(--mut);font-size:14px;font-weight:600}.nl a:hover{color:var(--ac)}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:12px}
+.pcard{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.pcard:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.pcard svg,.pcard img,.gal svg,.gal img{width:100%;display:block;aspect-ratio:8/5;object-fit:cover}
+.pb{padding:12px}.pb small{display:block;color:var(--mut);margin:2px 0 6px}
+.th{display:flex;gap:8px;margin-top:8px;overflow-x:auto}.th div{width:84px;flex:none;border-radius:8px;overflow:hidden;border:2px solid transparent;cursor:pointer}.th div.on{border-color:var(--ac)}.th svg,.th img{width:100%;display:block;aspect-ratio:8/5;object-fit:cover}
+.gal{border-radius:12px;overflow:hidden}
+.steps2{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.st{flex:1;min-width:120px;padding:9px;border-radius:10px;background:var(--card);border:1px solid var(--bd);color:var(--mut);font-size:13px;font-weight:600;text-align:center}.st.on{background:var(--ac);color:#fff;border-color:var(--ac)}.st.dn{color:var(--ac);border-color:var(--ac)}
+
+.band{position:relative;overflow:hidden}.band>*{position:relative;z-index:1}.band .hh{position:absolute;left:0;right:0;bottom:0;width:100%;height:46%;z-index:0;opacity:.22}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.cta .btn{margin:0}.btn.w2{background:#fff;color:#0d3b27}.btn.o2{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7)}
+.sv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.sv .c2{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.sv .c2:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(0,0,0,.1)}.sv .ic{font-size:26px}.sv b{display:block;margin:6px 0 2px}.sv span{color:var(--mut);font-size:13px}
+.sec{margin:26px 0 6px;font-size:22px}.secp{color:var(--mut);margin:0 0 4px}
+details{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:8px 0}summary{cursor:pointer;font-weight:600}
+.fc{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px}.fc b{display:block;margin-bottom:6px;color:var(--fg)}.fc a{display:block;cursor:pointer;color:var(--mut);margin:3px 0}
+</style></head><body><div class="w">
+<div class="top nav"><b onclick="goHome()" style="cursor:pointer">🗺️ GeoHarmonize <span style="font-weight:500;color:var(--mut);font-size:13px">Land Portal · Jaipur</span></b><div class="nl"><a onclick="goHome()">Home</a><a onclick="goMkt()">Buy plots</a><a onclick="goSell()">Sell plot</a><a onclick="goReg()">Registration</a><a onclick="goTrack()">Track booking</a><a onclick="goLogin()">Login</a><span id="who" hidden><span class="chip" id="whoT"></span><button class="btn s" onclick="logout()">Logout</button></span></div></div>
+
+<div id="vLogin"><div class="hero"><div class="band"><svg class="hh" viewBox="0 0 800 120" preserveAspectRatio="none"><path d="M0 120 L0 70 L80 30 L160 75 L250 20 L340 80 L430 35 L520 85 L620 25 L720 70 L800 40 L800 120Z" fill="#fff"/></svg><span class="tag2">PROTOTYPE · SIH 26013 · NAKSHA PROGRAMME</span>
+<h1>Buy, sell and register land in Jaipur &mdash; clean records, clear prices</h1><p>Jaipur ke outskirts ke verified plots, registered owner ka poora record, online booking aur sale-deed registration ek hi jagah.</p>
+<div class="kp" id="hk"></div><div class="cta"><button class="btn w2" onclick="goMkt()">Browse plots for sale →</button><button class="btn o2" onclick="goSell()">Sell your plot</button><button class="btn o2" onclick="goReg()">Registration &amp; fees</button></div></div><div class="card lg">
+<h3>Login</h3><p>SIH 26013 · NAKSHA land records (demo data)</p>
+<div class="tabs"><button class="btn" id="tC" onclick="lt('c')">Plot Owner</button><button class="btn s" id="tO" onclick="lt('o')">Officer</button></div>
+<div id="lc"><label class="f">Registered mobile number</label><input type="text" id="mob" inputmode="numeric" maxlength="10" placeholder="98290 10001">
+<div id="otpb" hidden><label class="f">OTP (demo OTP: <b>482913</b>)</label><input type="text" id="otp" inputmode="numeric" maxlength="6" placeholder="6-digit OTP"></div>
+<button class="btn" id="otpBtn" onclick="sendOtp()" style="margin-top:12px">Send OTP</button>
+<div class="demo" id="dm"></div><p style="font-size:12px">Demo accounts: kisi par click karo, number bhar jayega.</p></div>
+<div id="lo" hidden><label class="f">Officer ID</label><input type="text" id="oid" placeholder="officer"><label class="f">Password</label><input type="password" id="opw" placeholder="naksha@123">
+<button class="btn" onclick="offLogin()" style="margin-top:12px">Login</button><p style="font-size:12px">Demo: <b>officer</b> / <b>naksha@123</b></p></div>
+<div class="err" id="err"></div></div></div>
+<h2 class="sec">Our services</h2><p class="secp">Plot kharidne se registry tak sab kuch online.</p>
+<div class="sv"><div class="c2" onclick="goMkt()"><div class="ic">🏞️</div><b>Buy a plot</b><span>Photos, price aur owner history ke saath listings.</span></div>
+<div class="c2" onclick="goSell()"><div class="ic">🏷️</div><b>Sell your plot</b><span>Owner login karke apna plot list karo.</span></div>
+<div class="c2" onclick="goReg()"><div class="ic">📜</div><b>Sale-deed registration</b><span>Documents, process aur duty calculator.</span></div>
+<div class="c2" onclick="$('pub').scrollIntoView({behavior:'smooth'})"><div class="ic">🔎</div><b>Verify ownership</b><span>Plot ID ya owner ke naam se register search.</span></div>
+<div class="c2" onclick="goTrack()"><div class="ic">📍</div><b>Track booking</b><span>Booking ID se status dekho.</span></div>
+<div class="c2" onclick="goLogin()"><div class="ic">🧾</div><b>My plot &amp; land tax</b><span>Login karke apna plot, tax aur requests dekho.</span></div></div>
+<h2 class="sec">Featured plots</h2><p class="secp">Abhi listed kuch plots.</p><div class="pg" id="feat"></div>
+<div class="card rq" id="pub"><h3>Public plot register</h3><p>Koi bhi plot ID ya owner ka naam search karke registered owner, deed aur value dekh sakta hai.</p>
+<div class="srch"><input type="text" id="pq" placeholder="Search plot ID / owner / colony" oninput="pubRender()"><select id="pc" onchange="pubRender()"></select></div>
+<div class="tw" style="max-height:340px" id="pt"></div></div><div id="pd"></div>
+<h2 class="sec">How buying works</h2><div class="sv"><div class="c2"><div class="ic">1️⃣</div><b>Browse</b><span>Alag-alag angle ki photos aur price dekho.</span></div><div class="c2"><div class="ic">2️⃣</div><b>Documents</b><span>Aadhaar, PAN, photo, address proof do.</span></div><div class="c2"><div class="ic">3️⃣</div><b>Token pay</b><span>1% booking token se plot hold.</span></div><div class="c2"><div class="ic">4️⃣</div><b>Registry</b><span>Verification ke baad sale deed aur owner change.</span></div></div>
+<h2 class="sec">FAQ</h2>
+<details><summary>Kya yahan asli payment hota hai?</summary><p>Nahi, ye prototype hai. Payment, OTP aur login demo hain. Asli use ke liye backend, SMS aur payment gateway chahiye.</p></details>
+<details><summary>Price kahan se aaya?</summary><p>2026 ki asking-price listings par based indicative rate hai, official DLC rate nahi.</p></details>
+<details><summary>Kharidne ke liye kaun se documents chahiye?</summary><p>Aadhaar, PAN, passport photo, address proof; loan hai to sanction letter.</p></details>
+<details><summary>Plot beechna ho to?</summary><p>Registered owner ke mobile se OTP login karo, dashboard mein "Sell this plot" se list karo aur photos upload karo.</p></details>
+</div>
+<div id="vMkt" hidden></div><div id="vBuy" hidden></div><div id="vCit" hidden></div>
+
+<div id="vOff" hidden><div class="card rq" id="bkC"></div><div class="card rq" id="saleC"></div><div class="card rq"><h3>Citizen requests (review queue)</h3><div class="tw" id="reqT"></div></div><div class="steps" id="steps"></div>
+<div class="main">
+<div class="card"><canvas id="cv"></canvas>
+<div class="tg">
+<label><input type="checkbox" checked onchange="S.v.p=this.checked;draw()"> Parcels (legacy)</label>
+<label><input type="checkbox" checked onchange="S.v.b=this.checked;draw()"> Buildings (drone)</label>
+<label><input type="checkbox" checked onchange="S.v.g=this.checked;draw()"> GNSS points</label>
+</div>
+<p id="hint">Map par kisi parcel par click karke uski details dekho.</p></div>
+<div class="card" id="panel"></div>
+</div>
+</div>
+</div>
+<script>const $=id=>document.getElementById(id);
+// ---------- geodesy ----------
+const D=Math.PI/180;
+function ll2utm(lon,lat){const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep=e2/(1-e2);
+const p=lat*D,A=(lon-75)*D*Math.cos(p),N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep*Math.cos(p)**2;
+const M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
+return[k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120)+5e5,k0*(M+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep)*A**6/720))]}
+const B=[75.80,26.90],[bx,by]=ll2utm(B[0],B[1]);
+function utm2ll(x,y){let lo=B[0]+(x-bx)/(111320*Math.cos(B[1]*D)),la=B[1]+(y-by)/110574;
+for(let i=0;i<4;i++){const[px,py]=ll2utm(lo,la);lo+=(x-px)/(111320*Math.cos(la*D));la+=(y-py)/110574}return[lo,la]}
+// ---------- sample data (local metres relative to base point) ----------
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,nz=s=>(rnd()-.5)*s;
+const OFF=[6.5,-4.2];
+const names=["Ramesh Kumar Sharma","Mohammad Irfan","Sunita Devi","Anil Meena","Priya Agarwal","Rajendra Singh Shekhawat","Kavita Joshi","Suresh Chand Gupta","Fatima Begum","Vikram Rathore","Geeta Kanwar","Mahesh Saini","Pooja Verma","Harish Jangid","Nirmala Bhati","Deepak Khandelwal","Shanti Devi","Arvind Pareek","Lalita Choudhary","Imran Khan"];
+const pname=["Sharma Ramesh Kumar","Mohd. Irfan","Sunita Devi","Anil Meena","Priya Aggarwal","Rajendra S. Shekhawat","Kavita Joshi","Suresh Chand Gupta","Fatima Begam","Vikram Rathor","Geeta Kanwar","Mahesh Saini","Pooja Verma","Harish Jangir","Nirmala Bhati","Deepak Khandelwal","Shanti Devi","Arvind Pareek","Lalita Choudhry","Imran Khan"];
+const pad=n=>"P-"+String(n).padStart(3,"0");
+const P=[];
+for(let i=0;i<20;i++){const c=i%5,r=Math.floor(i/5),x=c*42,y=r*32;const tr=[[x,y],[x+40,y],[x+40,y+30],[x,y+30]];
+const n=nz(.6),m=nz(.6);
+P.push({id:pad(i+1),i,true:tr,leg:tr.map(p=>[p[0]+OFF[0]+n,p[1]+OFF[1]+m]),owner:pname[i],plot:i==13?"P-031":pad(i+1),
+ hasB:i!=3&&i!=9})}
+const RoR=[];
+for(let i=0;i<20;i++){if(i==11||i==16)continue;RoR.push({rid:"RoR-"+(1000+i),plot:pad(i+1),owner:names[i],area:(i==5||i==12)?1500:1200})}
+const BLD=P.filter(p=>p.hasB).map(p=>{const t=p.true,ring=[[t[0][0]+3,t[0][1]+3],[t[1][0]-3,t[1][1]+3],[t[2][0]-3,t[2][1]-3],[t[3][0]+3,t[3][1]-3]];
+ return{pid:p.id,ll:ring.map(q=>utm2ll(bx+q[0],by+q[1])),loc:null}});
+const CP=[0,4,10,15,19,7,12,17].map(i=>({pid:P[i].id,i,g:[P[i].true[0][0]+nz(.06),P[i].true[0][1]+nz(.06)]}));
+// ---------- state ----------
+const S={step:0,std:false,d:[0,0],thr:.75,sel:null,v:{p:1,b:1,g:1},vis:{}};
+const area=r=>{let a=0;for(let i=0;i<r.length;i++){const[p,q]=[r[i],r[(i+1)%r.length]];a+=p[0]*q[1]-q[0]*p[1]}return Math.abs(a)/2};
+const pip=(pt,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){if((r[i][1]>pt[1])!=(r[j][1]>pt[1])&&pt[0]<(r[j][0]-r[i][0])*(pt[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c}return c};
+const disp=p=>p.leg.map(q=>[q[0]+S.d[0],q[1]+S.d[1]]);
+function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;
+for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[m][n]}
+const sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
+const tok=s=>s.toLowerCase().replace(/[.,]/g,"").split(/\s+/).sort().join(" ");
+function linkAll(){return P.map(p=>{let best=null,bs=0;RoR.forEach(r=>{const s=.6*sim(tok(p.owner),tok(r.owner))+.4*sim(p.plot,r.plot);if(s>bs){bs=s;best=r}});
+ const ga=area(p.true),af=best&&Math.abs(ga-best.area)/best.area>.1;
+ return{p,r:best,s:bs,ok:bs>=S.thr,af:af&&bs>=S.thr}})}
+function metrics(){const L=linkAll();const res=CP.map(c=>{const v=P[c.i].leg[0];return[c.g[0]-v[0]-S.d[0],c.g[1]-v[1]-S.d[1]]});
+ const rmse=Math.sqrt(res.reduce((a,r)=>a+r[0]*r[0]+r[1]*r[1],0)/res.length);
+ let ins=0,tot=0;if(S.std)BLD.forEach(b=>{const p=P.find(q=>q.id==b.pid),r=disp(p);b.loc.forEach(v=>{tot++;if(pip(v,r))ins++})});
+ const mt=L.filter(x=>x.ok).length,af=L.filter(x=>x.af).length;
+ return{res,rmse,ins:tot?ins/tot*100:0,mt,af,L}}
+function score(m){const a=S.std?20:0,b=S.std?40*(.5*m.ins/100+.5*Math.max(0,1-m.rmse/3)):0,c=35*(m.mt-m.af*.5)/20;return Math.round(a+b+c+(m.af==0?5:5*(1-m.af/Math.max(m.mt,1))))}
+// ---------- map ----------
+const cv=document.getElementById("cv");let T={};
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function draw(){const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.scale(dpr,dpr);
+const sc=Math.min(W/235,H/150),ox=(W-235*sc)/2,oy=(H-150*sc)/2;T={sc,tx:x=>(x+15)*sc+ox,ty:y=>H-((y+15)*sc+oy),ix:X=>(X-ox)/sc-15,iy:Y=>(H-Y-oy)/sc-15};
+const m=metrics(),fg=col("--fg"),ac=col("--ac"),bad=col("--bad"),wn=col("--warn"),bl=col("--bl");g.clearRect(0,0,W,H);
+const path=r=>{g.beginPath();r.forEach((q,i)=>i?g.lineTo(T.tx(q[0]),T.ty(q[1])):g.moveTo(T.tx(q[0]),T.ty(q[1])));g.closePath()};
+if(S.v.p)m.L.forEach(x=>{const r=disp(x.p);path(r);g.globalAlpha=.25;g.fillStyle=S.step==3?(x.ok?(x.af?wn:ac):bad):S.step==2&&S.std?fg:fg;g.globalAlpha=S.step==3?.35:.08;g.fill();g.globalAlpha=1;g.lineWidth=S.sel==x.p.id?3:1.3;g.strokeStyle=S.sel==x.p.id?bl:fg;g.stroke();
+ g.fillStyle=fg;g.font="10px system-ui";g.fillText(x.p.id,T.tx(r[0][0])+3,T.ty(r[0][1])-3)});
+if(S.v.b&&S.std)BLD.forEach(b=>{path(b.loc);g.globalAlpha=.55;g.fillStyle=bl;g.fill();g.globalAlpha=1;g.strokeStyle=bl;g.lineWidth=1;g.stroke()});
+if(S.v.g)CP.forEach((c,k)=>{const v=P[c.i].leg[0],vx=v[0]+S.d[0],vy=v[1]+S.d[1];
+ if(S.step==2||S.step==1){g.strokeStyle=bad;g.lineWidth=1.5;g.beginPath();g.moveTo(T.tx(vx),T.ty(vy));g.lineTo(T.tx(c.g[0]),T.ty(c.g[1]));g.stroke()}
+ g.fillStyle=bad;g.beginPath();g.arc(T.tx(c.g[0]),T.ty(c.g[1]),5,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=1.5;g.stroke()});
+if(!S.std&&S.v.b){g.fillStyle=col("--card");g.globalAlpha=.9;g.fillRect(8,8,Math.min(W-16,300),42);g.globalAlpha=1;g.fillStyle=wn;g.font="12px system-ui";g.fillText("⚠ Buildings EPSG:4326 (degrees) mein hain –",16,26);g.fillText("Step 2 mein standardize karne par map par aayenge",16,42)}
+document.getElementById("hint").textContent=S.sel?info(S.sel):"Map par kisi parcel par click karke uski details dekho."}
+function info(id){const x=metrics().L.find(l=>l.p.id==id);return`${id}: owner "${x.p.owner}" | area ${area(x.p.true).toFixed(0)} m² | best RoR match: ${x.r.rid} (${x.r.owner}) score ${(x.s*100).toFixed(0)}%${x.ok?"":" – below threshold"}`}
+cv.onclick=e=>{const b=cv.getBoundingClientRect(),pt=[T.ix(e.clientX-b.left),T.iy(e.clientY-b.top)];const h=P.find(p=>pip(pt,disp(p)));S.sel=h?h.id:null;render()};
+// ---------- panels ----------
+const names2=["1 · Data","2 · Standardize","3 · Align","4 · Link","5 · Report"];
+const go=n=>{S.step=n;render()};
+function panel(){const m=metrics();let h="";
+if(S.step==0)h=`<h3>1. Input datasets</h3><p>4 alag sources, 4 alag format/CRS. Ye sab ek saath map par fit nahi hote.</p>
+<div class="tw"><table><tr><th>Layer</th><th>Source</th><th>CRS</th><th>Records</th></tr>
+<tr><td>Parcels</td><td>Legacy cadastre</td><td>Local UTM 43N</td><td>${P.length}</td></tr>
+<tr><td>Buildings (ORI)</td><td>Drone survey</td><td><span class="pill wn">EPSG:4326</span></td><td>${BLD.length}</td></tr>
+<tr><td>GNSS control</td><td>Field GNSS</td><td>UTM 43N</td><td>${CP.length}</td></tr>
+<tr><td>RoR table</td><td>Revenue dept.</td><td>non-spatial</td><td>${RoR.length}</td></tr></table></div>
+<div class="box">Problems: buildings alag CRS mein, parcels map par ~7 m khiske hue (red lines dekho), aur 2 parcels ka RoR record missing hai.</div>
+<button class="btn" onclick="go(1)">Next: Standardize →</button>`;
+if(S.step==1)h=`<h3>2. CRS standardization</h3><p>Sab layers ko ek common reference <b>EPSG:32643 (UTM 43N)</b> mein laate hain.</p>
+<button class="btn" onclick="doStd()" ${S.std?"disabled":""}>${S.std?"✔ Reprojected":"Reproject buildings to EPSG:32643"}</button>
+${S.std?`<div class="box">${BLD.length} buildings × 4 vertices: lon/lat → UTM metres. Ab buildings map par dikh rahe hain (blue). Sample vertex: ${BLD[0].ll[0].map(v=>v.toFixed(6)).join(", ")}° → ${(BLD[0].loc[0][0]+bx).toFixed(1)} E, ${(BLD[0].loc[0][1]+by).toFixed(1)} N</div><button class="btn" onclick="go(2)">Next: Align →</button>`:`<div class="box">Abhi buildings degrees mein hain, isliye map par nahi aa rahe.</div>`}`;
+if(S.step==2)h=`<h3>3. Alignment with GNSS control points</h3><p>Red dots = accurate GNSS. Red lines = parcel corner ka error.</p>
+${S.std?"":`<div class="box">Pehle Step 2 mein standardize karo, tabhi buildings se alignment check hoga.</div>`}
+<div class="kp"><div><b>${m.rmse.toFixed(2)} m</b>RMSE</div><div><b>${S.std?m.ins.toFixed(0)+"%":"–"}</b>building vertices inside parcel</div><div><b>${S.d.map(v=>v.toFixed(1)).join(", ")}</b>shift (dx, dy) m</div></div>
+<button class="btn" onclick="auto()">Auto-correct from GNSS</button><button class="btn s" onclick="S.d=[0,0];render()">Reset</button>
+<p>Manual shift X: ${S.d[0].toFixed(1)} m</p><input type="range" min="-10" max="10" step=".1" value="${S.d[0]}" oninput="S.d[0]=+this.value;draw()" onchange="render()">
+<p>Manual shift Y: ${S.d[1].toFixed(1)} m</p><input type="range" min="-10" max="10" step=".1" value="${S.d[1]}" oninput="S.d[1]=+this.value;draw()" onchange="render()">
+<div class="tw"><table><tr><th>Control pt</th><th>Parcel</th><th>Residual (m)</th></tr>${CP.map((c,k)=>`<tr><td>GCP-${k+1}</td><td>${c.pid}</td><td>${Math.hypot(...m.res[k]).toFixed(2)}</td></tr>`).join("")}</table></div>
+<button class="btn" onclick="go(3)">Next: Link records →</button>`;
+if(S.step==3)h=`<h3>4. Spatial ↔ non-spatial linking</h3><p>Owner name (token-sorted fuzzy match) + plot number se parcel ko RoR record se jodte hain.</p>
+<p>Confidence threshold: <b>${(S.thr*100).toFixed(0)}%</b></p><input type="range" min=".4" max=".98" step=".01" value="${S.thr}" oninput="S.thr=+this.value;draw()" onchange="render()">
+<div class="kp"><div><b>${m.mt}/20</b>linked</div><div><b>${20-m.mt}</b>unmatched</div><div><b>${m.af}</b>area mismatch</div></div>
+<div class="tw"><table><tr><th>Parcel</th><th>Owner (cadastre)</th><th>RoR record</th><th>Score</th><th>Status</th></tr>
+${m.L.map(x=>`<tr class="cl ${S.sel==x.p.id?"sel":""}" onclick="S.sel='${x.p.id}';render()"><td>${x.p.id}</td><td>${x.p.owner}</td><td>${x.ok?x.r.rid:"–"}</td><td>${(x.s*100).toFixed(0)}%</td><td><span class="pill ${!x.ok?"bd":x.af?"wn":"ok"}">${!x.ok?"No match":x.af?"Area mismatch":"Linked"}</span></td></tr>`).join("")}</table></div>
+<button class="btn" onclick="go(4)">Next: Report →</button>`;
+if(S.step==4){const sc=score(m);h=`<h3>5. Quality report</h3>
+<div class="kp"><div><b>${sc}/100</b>overall quality</div><div><b>${m.rmse.toFixed(2)} m</b>GNSS RMSE</div><div><b>${m.mt}/20</b>parcels linked</div></div>
+<div class="box">${S.std?"✔":"✘"} CRS standardized<br>${m.rmse<.3?"✔":"✘"} Aligned to GNSS (target &lt; 0.30 m)<br>${S.std&&m.ins>=99?"✔":"✘"} Buildings fully inside parcels (${S.std?m.ins.toFixed(0)+"%":"n/a"})<br>${m.mt>=18?"✔":"✘"} ≥ 18 parcels linked<br>${m.af?"⚠":"✔"} ${m.af} area conflicts → human review queue<br>${20-m.mt?"⚠":"✔"} ${20-m.mt} parcels without RoR record → field verification</div>
+<p>${sc<90?"Score kam hai – pichhle steps mein jaakar alignment/threshold sudharo aur dekho score kaise badhta hai.":"Data publish karne layak hai."}</p>
+<button class="btn" onclick="exp()">Show harmonized GeoJSON</button><button class="btn s" onclick="S.d=[0,0];S.std=false;S.thr=.75;S.sel=null;go(0)">Start over</button>
+<div id="out"></div>`}
+return h}
+function doStd(){BLD.forEach(b=>b.loc=b.ll.map(v=>{const q=ll2utm(v[0],v[1]);return[q[0]-bx,q[1]-by]}));S.std=true;render()}
+function auto(){S.d=[CP.reduce((a,c)=>a+c.g[0]-P[c.i].leg[0][0],0)/CP.length,CP.reduce((a,c)=>a+c.g[1]-P[c.i].leg[0][1],0)/CP.length];render()}
+function exp(){const L=linkAll(),fc={type:"FeatureCollection",crs:"EPSG:32643",features:L.map(x=>({type:"Feature",properties:{parcel:x.p.id,owner:x.ok?x.r.owner:null,ror:x.ok?x.r.rid:null,confidence:+x.s.toFixed(2),area_m2:+area(x.p.true).toFixed(0)},geometry:{type:"Polygon",coordinates:[disp(x.p).concat([disp(x.p)[0]]).map(q=>[+(q[0]+bx).toFixed(2),+(q[1]+by).toFixed(2)])]}}))};
+const t=JSON.stringify(fc,null,1);document.getElementById("out").innerHTML=`<p>Copy karke .geojson file mein save karo (QGIS mein khul jayegi):</p><textarea id="ta" readonly></textarea>`;const ta=document.getElementById("ta");ta.value=t;ta.select();try{navigator.clipboard.writeText(t)}catch(e){}}
+function render(keep){document.getElementById("steps").innerHTML=names2.map((n,i)=>`<button class="${i==S.step?"on":""} ${i<S.step?"done":""}" onclick="go(${i})">${n}</button>`).join("");
+if(!keep||!document.querySelector("#panel input[type=range]"))document.getElementById("panel").innerHTML=panel();else{const f=document.activeElement;if(f&&f.type=="range"){const i=[...document.querySelectorAll("#panel input[type=range]")].indexOf(f);document.getElementById("panel").innerHTML=panel();const n=document.querySelectorAll("#panel input[type=range]")[i];if(n)n.focus()}}draw()}
+addEventListener("resize",()=>{if(!$("vOff").hidden)draw();if(!$("vCit").hidden&&SES)citDraw()});
+</script>
+<script>
+const COL=[{n:"Sirsi Road",z:"Jaipur West",ll:[26.960,75.715],r:33000,src:"Sirsi Road plot listings (about ₹3.65k per sq ft)"},
+{n:"Ajmer Road – Mahapura",z:"Jaipur South-West",ll:[26.862,75.660],r:50000,src:"Mahapura gated-township plot listing (₹50,000 per sq yd)"},
+{n:"Kalwar Road",z:"Jaipur North-West",ll:[26.9619,75.6532],r:37000,src:"Kalwar Road plot listing (₹41.3 L for 111 sq yd)"},
+{n:"Tonk Road – Shivdaspura",z:"Jaipur South",ll:[26.795,75.815],r:43000,src:"Tonk Road plot listing (₹2.15 Cr for 500 sq yd)"}];
+const CITY=[26.9239,75.8267],SQY=1.19599,FEM=[2,4,6,8,10,12,14,16,18];
+const prevN=["Gopal Lal Sharma","Abdul Rashid","Kamla Devi","Bhanwar Lal Meena","Ravi Agarwal","Narpat Singh","Mohan Lal Joshi","Banwari Lal Gupta","Zubeida Khan","Dilip Rathore","Santosh Kanwar","Kailash Saini","Ramesh Verma","Gordhan Jangid","Hari Singh Bhati","Om Prakash Khandelwal","Phool Devi","Satish Pareek","Madan Lal Choudhary","Salim Khan"];
+const inr=n=>n>=1e7?"₹"+(n/1e7).toFixed(2)+" Cr":"₹"+(n/1e5).toFixed(2)+" L",inrF=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const rateOf=i=>Math.round(COL[Math.floor(i/5)].r*(.94+((i*7)%9)*.0125)/100)*100;
+const valOf=i=>Math.round(area(P[i].true)*SQY*rateOf(i)/1e5)*1e5;
+const duty=(v,f)=>{const sd=v*(f?.05:.06),cs=sd*.2,rg=v*.01;return{sd,cs,rg,tot:sd+cs+rg}};
+const pl=n=>String(n).padStart(2,"0");
+const DEED=P.map((p,i)=>{const v=valOf(i),y1=2011+i%5,y2=2019+i%6;
+ return[{date:y1+"-"+pl(1+i%12)+"-"+pl(3+i),seller:"Original khatedar / allottee",buyer:prevN[i],price:Math.round(v*.3/1e5)*1e5,doc:"JPR/"+y1+"/"+(2100+i*41),f:0},
+ {date:y2+"-"+pl(1+(i*5)%12)+"-"+pl(4+i),seller:prevN[i],buyer:names[i],price:Math.round(v*(.6+(i%5)*.06)/1e5)*1e5,doc:"JPR/"+y2+"/"+(5200+i*53),f:FEM.includes(i)?1:0}]});
+const CM=P.map((p,i)=>({i,mobile:"98290"+(10001+i),pid:p.id,col:COL[Math.floor(i/5)],khasra:"KH-"+(210+i*7),use:["Residential","Residential","Commercial","Residential","Mixed-use"][i%5],survey:"2026-"+pl(1+i%9)+"-"+pl(10+i%18),taxAmt:Math.round(valOf(i)*.0005/100)*100,tax0:i%4==2?"due":"paid"}));
+let ST={tax:{},req:[],deeds:{}},SES=null,PUB=null;
+try{const x=JSON.parse(localStorage.getItem("gh_state2"));if(x)ST=Object.assign(ST,x)}catch(e){}
+try{SES=JSON.parse(localStorage.getItem("gh_sess2"))}catch(e){}
+const save=()=>{try{localStorage.setItem("gh_state2",JSON.stringify(ST))}catch(e){}};
+const setS=v=>{SES=v;try{v?localStorage.setItem("gh_sess2",JSON.stringify(v)):localStorage.removeItem("gh_sess2")}catch(e){}};
+const deeds=i=>DEED[i].concat(ST.deeds[P[i].id]||[]),cur=i=>deeds(i).slice(-1)[0],taxOf=c=>ST.tax[c.pid]||c.tax0;
+function hav(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const plotLL=i=>[COL[Math.floor(i/5)].ll[0]+((i%5)-2)*.0011,COL[Math.floor(i/5)].ll[1]+((i%5)-2)*.0013];
+function histHtml(i){return`<div class="tw"><table><tr><th>Date</th><th>Deed no.</th><th>Seller</th><th>Buyer</th><th>Consideration</th><th>Duty + fee paid</th></tr>${deeds(i).map(d=>`<tr><td>${d.date}</td><td>${d.doc}</td><td>${esc(d.seller)}</td><td><b>${esc(d.buyer)}</b></td><td>${inrF(d.price)}</td><td>${inrF(duty(d.price,d.f).tot)}</td></tr>`).join("")}</table></div>`}
+function show(v){["vLogin","vMkt","vBuy","vCit","vOff"].forEach(x=>$(x).hidden=x!=v);$("who").hidden=!SES;if(v=="vLogin")pubRender();scrollTo(0,0)}
+function lt(t){$("lc").hidden=t!="c";$("lo").hidden=t!="o";$("tC").className="btn"+(t=="c"?"":" s");$("tO").className="btn"+(t=="o"?"":" s");$("err").textContent=""}
+$("dm").innerHTML=CM.slice(0,5).map(c=>`<span onclick="$('mob').value='${c.mobile}'">${c.mobile} · ${c.pid}</span>`).join("");
+const tv=P.reduce((a,_,i)=>a+valOf(i),0);
+$("hk").innerHTML=`<div><b>20</b>Registered plots</div><div><b>4</b>Jaipur outskirt colonies</div><div><b>${inr(tv)}</b>Total market value</div>`;
+$("pc").innerHTML='<option value="">All colonies</option>'+COL.map((c,k)=>`<option value="${k}">${c.n}</option>`).join("");
+function pubRender(){featRender();const q=$("pq").value.toLowerCase(),k=$("pc").value;
+ const rows=P.map((p,i)=>i).filter(i=>(k===""||Math.floor(i/5)==k)&&(P[i].id+cur(i).buyer+COL[Math.floor(i/5)].n).toLowerCase().includes(q));
+ $("pt").innerHTML=`<table><tr><th>Plot</th><th>Colony</th><th>Area</th><th>Registered owner</th><th>Last deed</th><th>Market value</th></tr>${rows.map(i=>`<tr class="cl ${PUB===i?"sel":""}" onclick="PUB=${i};pubRender();pubDet()"><td>${P[i].id}</td><td>${COL[Math.floor(i/5)].n}</td><td>${area(P[i].true).toFixed(0)} m²</td><td>${esc(cur(i).buyer)}</td><td>${cur(i).date}</td><td>${inr(valOf(i))}</td></tr>`).join("")||"<tr><td>Koi plot nahi mila</td></tr>"}</table>`}
+function pubDet(){const i=PUB,c=COL[Math.floor(i/5)];$("pd").innerHTML=`<div class="card rq"><h3>Plot ${P[i].id} · ${c.n}, ${c.z}</h3>
+<div class="kp"><div><b>${esc(cur(i).buyer)}</b>Current registered owner</div><div><b>${inr(valOf(i))}</b>Indicative market value</div><div><b>${inrF(rateOf(i))}</b>Rate per sq yd</div><div><b>${(area(P[i].true)*SQY).toFixed(0)}</b>Area (sq yd)</div></div>
+<h3 style="margin-top:12px">Ownership &amp; registration history</h3>${histHtml(i)}<p>Login karke owner poori detail aur map dekh sakta hai.</p></div>`;$("pd").scrollIntoView({behavior:"smooth"})}
+let otpSent=false;
+function sendOtp(){const m=$("mob").value.replace(/\D/g,"");const c=acct(m);
+ if(!otpSent){if(!c){$("err").textContent="Ye mobile number kisi plot se registered nahi hai.";return}otpSent=true;$("otpb").hidden=false;$("otpBtn").textContent="Verify & Login";$("err").textContent="OTP bhej diya gaya (demo).";return}
+ if($("otp").value!="482913"){$("err").textContent="Galat OTP. Demo OTP: 482913";return}otpSent=false;setS({role:"c",i:c.i});enter()}
+function offLogin(){if($("oid").value=="officer"&&$("opw").value=="naksha@123"){setS({role:"o"});enter()}else $("err").textContent="Galat ID ya password."}
+function logout(){setS(null);otpSent=false;$("otpb").hidden=true;$("otpBtn").textContent="Send OTP";$("otp").value="";$("err").textContent="";show("vLogin")}
+function enter(){if(!SES)return show("vLogin");if(SES.role=="o"){$("whoT").textContent="Officer · Land Records";show("vOff");render();reqTable();saleForm();bkRender()}
+ else{$("whoT").textContent=cur(SES.i).buyer;show("vCit");citRender()}}
+function citRender(msg){const c=CM[SES.i],i=c.i,p=P[i],a=area(p.true),L=linkAll().find(x=>x.p.id==c.pid),t=taxOf(c),mine=ST.req.filter(r=>r.pid==c.pid),
+ co=c.col,ll=plotLL(i),dist=hav(ll,CITY),v=valOf(i),d=cur(i),first=deeds(i)[0],last=deeds(i).length>1?deeds(i).slice(-1)[0]:d,dp=duty(d.price,d.f),
+ gain=((v/d.price-1)*100);
+$("vCit").innerHTML=`<div class="band" style="margin-top:8px"><span class="tag2">PLOT ${c.pid} · ${co.n.toUpperCase()}</span><h1 style="font-size:28px">Namaste, ${esc(d.buyer)}</h1><p>${co.n}, ${co.z} · Jaipur city centre se ~${dist.toFixed(0)} km</p>
+<div class="kp"><div><b>${inr(v)}</b>Current market value</div><div><b>${a.toFixed(0)} m²</b>${(a*SQY).toFixed(0)} sq yd</div><div><b>${inrF(rateOf(i))}</b>per sq yd</div><div><b>${t=="paid"?"Paid":"Due"}</b>Land tax</div></div></div>
+${msg?`<div class="box">${msg}</div>`:""}
+<div class="g2"><div class="card"><h3>Registered ownership</h3><p class="big">${esc(d.buyer)}</p><p>Current owner (registered ${d.date}) · Deed no. <b>${d.doc}</b></p>
+<div class="tw"><table class="dl"><tr><td>Purchased from</td><td>${esc(d.seller)}</td></tr><tr><td>Sale consideration</td><td>${inrF(d.price)}</td></tr><tr><td>Stamp duty (${d.f?5:6}%)</td><td>${inrF(dp.sd)}</td></tr><tr><td>Labour cess (20% of duty)</td><td>${inrF(dp.cs)}</td></tr><tr><td>Registration fee (1%)</td><td>${inrF(dp.rg)}</td></tr><tr><td>Total paid at registration</td><td><b>${inrF(dp.tot)}</b></td></tr><tr><td>Encumbrance</td><td>Nil (sample)</td></tr></table></div></div>
+<div class="card"><h3>Market value today</h3><p class="big">${inr(v)}</p><p>Range: ${inr(v*.9)} – ${inr(v*1.1)} (±10%)</p>
+<div class="tw"><table class="dl"><tr><td>Rate used</td><td>${inrF(rateOf(i))} / sq yd</td></tr><tr><td>Area</td><td>${(a*SQY).toFixed(0)} sq yd</td></tr><tr><td>Bought at</td><td>${inrF(d.price)} (${d.date.slice(0,4)})</td></tr><tr><td>Change since purchase</td><td><b>${gain>=0?"+":""}${gain.toFixed(0)}%</b></td></tr><tr><td>Rate basis</td><td>${co.src}</td></tr></table></div><p style="font-size:12px">Indicative asking-price based estimate, official DLC rate alag ho sakta hai.</p></div></div>
+<div class="g2"><div class="card"><h3>Location (Jaipur outskirts)</h3><canvas id="lc2" class="lc"></canvas><p>${ll[0].toFixed(5)}°N, ${ll[1].toFixed(5)}°E (approx.) · ${dist.toFixed(1)} km from city centre. Dashed rings 10 / 20 km.</p></div>
+<div class="card"><h3>Plot boundary (layout plan)</h3><canvas id="cc" style="height:150px"></canvas><p>Aapka plot hara hai (40 m × 30 m), building blue. GNSS accuracy ±0.05 m, record match ${(L.s*100).toFixed(0)}%.</p>
+<div class="tw"><table class="dl"><tr><td>Khasra no.</td><td>${c.khasra}</td></tr><tr><td>RoR record</td><td>${L.r.rid}</td></tr><tr><td>Land use</td><td>${c.use}</td></tr><tr><td>Building</td><td>${p.hasB?"Yes (drone-verified)":"Vacant plot"}</td></tr><tr><td>Last survey</td><td>${c.survey}</td></tr></table></div></div></div>
+<div class="card rq"><h3>Ownership &amp; registration history</h3>${histHtml(i)}</div>
+<div class="card rq" id="sellC"></div><div class="g2"><div class="card"><h3>Land tax</h3><p>Annual tax: <b>${inrF(c.taxAmt)}</b> · Status: <b>${t=="paid"?"Paid":"Due"}</b></p>${t=="due"?`<button class="btn" onclick="payTax()">Pay ${inrF(c.taxAmt)} (demo)</button>`:`<p>Receipt: GH-2026-${c.pid}-${c.taxAmt}</p>`}</div>
+<div class="card"><h3>Request correction / mutation</h3><label class="f">Type</label><select id="rt"><option>Name correction</option><option>Area / boundary correction</option><option>Boundary dispute</option><option>Ownership mutation</option></select><label class="f">Details</label><textarea class="ip" id="rm" rows="3" placeholder="Kya galat hai?"></textarea><button class="btn" onclick="sendReq()" style="margin-top:10px">Submit request</button></div></div>
+<div class="card rq"><h3>My requests</h3>${mine.length?`<div class="tw"><table><tr><th>ID</th><th>Type</th><th>Details</th><th>Status</th></tr>${mine.map(r=>`<tr><td>${r.id}</td><td>${r.type}</td><td>${esc(r.msg)}</td><td><span class="pill ${r.st=="Approved"?"ok":r.st=="Rejected"?"bd":"wn"}">${r.st}</span></td></tr>`).join("")}</table></div>`:"<p>Abhi koi request nahi.</p>"}</div>`;
+citDraw();locDraw();sellRender()}
+function payTax(){const c=CM[SES.i];ST.tax[c.pid]="paid";save();citRender("✔ Payment safal (demo). Receipt neeche dikh rahi hai.")}
+function sendReq(){const c=CM[SES.i],m=$("rm").value.trim();if(!m)return citRender("Details likhna zaroori hai.");
+ ST.req.push({id:"REQ-"+(100+ST.req.length+1),pid:c.pid,owner:cur(c.i).buyer,type:$("rt").value,msg:m,st:"Pending"});save();citRender("✔ Request submit ho gayi. Officer review karega, status neeche dekho.")}
+function cvs(id){const e=$(id);if(!e)return null;const d=devicePixelRatio||1,W=e.clientWidth,H=e.clientHeight;e.width=W*d;e.height=H*d;const g=e.getContext("2d");g.scale(d,d);return{g,W,H}}
+function citDraw(){const k=cvs("cc");if(!k||!SES)return;const{g,W,H}=k,i=SES.i,row=Math.floor(i/5),sc=Math.min(W/218,H/42),ox=(W-218*sc)/2,oy=(H-42*sc)/2,X=x=>(x+5)*sc+ox,Y=y=>H-((y-row*32+5)*sc+oy);
+ const poly=(r,f,s,w)=>{g.beginPath();r.forEach((q,n)=>n?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.closePath();if(f){g.fillStyle=f;g.fill()}g.strokeStyle=s;g.lineWidth=w;g.stroke()};
+ const fg=col("--fg"),ac=col("--ac"),bl=col("--bl");P.filter(p=>Math.floor(p.i/5)==row).forEach(p=>{if(p.i!=i)poly(p.true,null,fg,.6);g.fillStyle=fg;g.font="10px system-ui";g.textAlign="center";g.fillText(p.id,X(p.true[0][0]+20),Y(p.true[0][1]+15))});
+ const t=P[i].true;g.globalAlpha=.3;poly(t,ac,ac,0);g.globalAlpha=1;poly(t,null,ac,2.5);if(P[i].hasB)poly([[t[0][0]+3,t[0][1]+3],[t[1][0]-3,t[1][1]+3],[t[2][0]-3,t[2][1]-3],[t[3][0]+3,t[3][1]-3]],bl,bl,1)}
+function locDraw(){const k=cvs("lc2");if(!k||!SES)return;const{g,W,H}=k,i=SES.i,mx=[75.60,75.90],my=[26.74,27.00];
+ const X=o=>(o-mx[0])/(mx[1]-mx[0])*W,Y=a=>H-(a-my[0])/(my[1]-my[0])*H,fg=col("--fg"),ac=col("--ac"),bad=col("--bad");
+ g.font="11px system-ui";g.setLineDash([4,4]);g.strokeStyle=col("--mut");[10,20].forEach(km=>{g.beginPath();g.ellipse(X(CITY[1]),Y(CITY[0]),km/(111*Math.cos(CITY[0]*Math.PI/180))/(mx[1]-mx[0])*W,km/111/(my[1]-my[0])*H,0,0,7);g.stroke()});g.setLineDash([]);
+ g.fillStyle=fg;g.textAlign="left";g.fillText("Jaipur centre",X(CITY[1])+8,Y(CITY[0])+4);g.beginPath();g.arc(X(CITY[1]),Y(CITY[0]),5,0,7);g.fill();
+ COL.forEach((c,n)=>{const mine=n==Math.floor(i/5);g.fillStyle=mine?bad:ac;g.beginPath();g.arc(X(c.ll[1]),Y(c.ll[0]),mine?8:5,0,7);g.fill();g.fillStyle=fg;g.fillText(c.n,X(c.ll[1])+10,Y(c.ll[0])+4)});
+ const l=plotLL(i);g.strokeStyle="#fff";g.lineWidth=2;g.beginPath();g.arc(X(l[1]),Y(l[0]),4,0,7);g.stroke()}
+addEventListener("resize",()=>{if(SES&&SES.role=="c"&&!$("vCit").hidden){citDraw();locDraw()}});
+// ===== Officer =====
+function reqTable(){$("reqT").innerHTML=ST.req.length?`<table><tr><th>ID</th><th>Plot</th><th>Owner</th><th>Type</th><th>Details</th><th>Status</th><th>Action</th></tr>${ST.req.map((r,k)=>`<tr><td>${r.id}</td><td>${r.pid}</td><td>${esc(r.owner)}</td><td>${r.type}</td><td>${esc(r.msg)}</td><td><span class="pill ${r.st=="Approved"?"ok":r.st=="Rejected"?"bd":"wn"}">${r.st}</span></td><td>${r.st=="Pending"?`<button class="btn" onclick="dec(${k},'Approved')">Approve</button><button class="btn s" onclick="dec(${k},'Rejected')">Reject</button>`:"–"}</td></tr>`).join("")}</table>`:"<p>Abhi koi request nahi. Plot owner ke roop mein login karke ek request bhejo.</p>"}
+function dec(k,v){ST.req[k].st=v;save();reqTable()}
+function saleForm(m){$("saleC").innerHTML=`<h3>Register a sale deed (ownership transfer)</h3><p>Plot select karo, naya buyer aur price daalo. Duty automatic nikalti hai aur plot ka registered owner badal jata hai.</p>${m?`<div class="box">${m}</div>`:""}
+<div class="srch"><select id="sp" onchange="sfPrice()">${P.map((p,i)=>`<option value="${i}">${p.id} · ${COL[Math.floor(i/5)].n} · ${esc(cur(i).buyer)}</option>`).join("")}</select><input type="text" id="sb" placeholder="New buyer name"><select id="sg"><option value="0">Male / joint (6%)</option><option value="1">Female (5%)</option></select><input type="text" id="sv" inputmode="numeric" placeholder="Sale price ₹"></div>
+<button class="btn" onclick="regSale()">Register sale deed</button>`;sfPrice()}
+function sfPrice(){$("sv").value=valOf(+$("sp").value)}
+function regSale(){const i=+$("sp").value,b=$("sb").value.trim(),v=+$("sv").value.replace(/\D/g,""),f=+$("sg").value;if(!b||!v)return saleForm("Buyer ka naam aur price zaroori hai.");
+ const n=Object.values(ST.deeds).reduce((a,x)=>a+x.length,0),dt={date:new Date().toISOString().slice(0,10),seller:cur(i).buyer,buyer:b,price:v,doc:"JPR/2026/"+(9001+n),f};
+ (ST.deeds[P[i].id]=ST.deeds[P[i].id]||[]).push(dt);ST.sale[P[i].id]=null;save();const d=duty(v,f);saleForm(`✔ Deed ${dt.doc} register hui: ${P[i].id} ab <b>${esc(b)}</b> ke naam hai. Duty ${inrF(d.sd)} + cess ${inrF(d.cs)} + registration ${inrF(d.rg)} = <b>${inrF(d.tot)}</b>. Public register mein bhi update ho gaya.`)}
+
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ST.sale=ST.sale||{};ST.photos=ST.photos||{};ST.book=ST.book||[];
+const SALE0=[1,3,5,7,9,10,12,14,17,19],FACE=["North","East","South","West"],ROAD=[30,40,60,40,30,60,40,30];
+const askOf=i=>Math.round(valOf(i)*(1.02+(i%4)*.01)/1e5)*1e5,tokenOf=a=>Math.round(a*.01/1000)*1000;
+const asking=i=>{const s=ST.sale[P[i].id];if(s===null)return null;if(s)return s;return SALE0.includes(i)?askOf(i):null};
+const openBk=i=>ST.book.find(b=>b.pid==P[i].id&&b.st=="Under review");
+function acct(m){const o=CM.find(x=>x.mobile==m&&!(ST.deeds[x.pid]||[]).length);if(o)return o;const b=ST.book.slice().reverse().find(b=>b.st=="Completed"&&b.buyer.mobile==m);return b?CM[b.i]:null}
+const ANG=["Road-side front view","Sunset side view","Aerial drone view","Boundary corner view"];
+function art(i,v){let s=i*97+v*131+11;const r=()=>(s=s*16807%2147483647)/2147483647,c=Math.floor(i/5),id=P[i].id,sq=(area(P[i].true)*SQY).toFixed(0);
+ const PAL=v==1?["#ff9a6b","#ffe3b8"]:[["#f6b98a","#fde9cf"],["#8fc8ee","#e8f5fc"],["#f9cf8f","#fff1d4"],["#9ad0e0","#e9f7fb"]][c];
+ const hills=(bs,am,col,op)=>{let d="M0 "+bs;for(let x=0;x<=640;x+=40)d+=" L"+x+" "+(bs-r()*am).toFixed(0);return`<path d="${d} L640 400 L0 400Z" fill="${col}" opacity="${op}"/>`};
+ const tree=(x,y,z)=>`<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${z.toFixed(2)})"><rect x="-2" y="-30" width="4" height="30" fill="#5b4636"/><ellipse cx="0" cy="-38" rx="22" ry="13" fill="#5f8f4e"/><ellipse cx="-12" cy="-30" rx="13" ry="8" fill="#6fa05b"/></g>`;
+ const sale=asking(i)?"FOR SALE":"REGISTERED",cap=t=>`<rect x="12" y="12" width="${(t.length*7+18).toFixed(0)}" height="24" rx="12" fill="#000" opacity=".55"/><text x="21" y="28" font-size="12" font-family="system-ui" font-weight="600" fill="#fff">${t}</text>`;
+ const sky=`<rect width="640" height="400" fill="url(#sk${i}${v})"/>`;let t="",b="";
+ if(v==0){for(let k=0;k<5;k++)t+=tree(30+r()*580,232+r()*30,.6+r()*.7);
+  b=sky+`<circle cx="120" cy="90" r="34" fill="#fff3b0"/>${hills(200,60,"#7f9c8f",.55)}${hills(225,50,"#5f7f6e",.8)}<rect y="250" width="640" height="150" fill="#d8c29a"/><polygon points="250,250 390,250 600,400 40,400" fill="#6d6d72"/><polygon points="318,250 322,250 330,400 300,400" fill="#d9d9d9" opacity=".7"/>${t}<polygon points="70,300 250,300 230,350 20,350" fill="#8dbb74" opacity=".92" stroke="#fff" stroke-width="3"/><text x="135" y="332" font-size="16" font-family="system-ui" font-weight="700" fill="#14211a" text-anchor="middle">${id}</text><g stroke="#fff" stroke-width="3"><line x1="70" y1="300" x2="70" y2="284"/><line x1="250" y1="300" x2="250" y2="284"/><line x1="20" y1="350" x2="20" y2="330"/><line x1="230" y1="350" x2="230" y2="330"/></g><rect x="266" y="268" width="72" height="36" rx="4" fill="#fff" stroke="#1f7a4d" stroke-width="2"/><text x="302" y="284" font-size="10" font-family="system-ui" font-weight="700" text-anchor="middle" fill="#1f7a4d">${sale}</text><text x="302" y="298" font-size="9" font-family="system-ui" text-anchor="middle" fill="#14211a">${COL[c].n.split(" ")[0]}</text>`}
+ if(v==1){for(let k=0;k<4;k++)t+=tree(60+r()*520,215+r()*40,.7+r()*.6);
+  b=sky+`<circle cx="470" cy="165" r="48" fill="#fff0b8"/>${hills(190,70,"#8a6a7a",.55)}${hills(215,50,"#5d4a63",.85)}<rect y="235" width="640" height="165" fill="#c79a6b"/><polygon points="430,235 520,235 640,330 640,400 470,400" fill="#5d5d64"/>${t}<polygon points="60,270 330,262 400,340 90,368" fill="#8dbb74" opacity=".9" stroke="#fff" stroke-width="3"/><ellipse cx="170" cy="355" rx="110" ry="9" fill="#000" opacity=".18"/><text x="215" y="325" font-size="18" font-family="system-ui" font-weight="700" fill="#14211a" text-anchor="middle">${id} · ${sq} sq yd</text><g stroke="#fff" stroke-width="4"><line x1="60" y1="270" x2="60" y2="248"/><line x1="330" y1="262" x2="330" y2="240"/><line x1="90" y1="368" x2="90" y2="342"/><line x1="400" y1="340" x2="400" y2="316"/></g>`}
+ if(v==2){b=`<rect width="640" height="400" fill="#d2bf94"/><rect y="170" width="640" height="48" fill="#6d6d72"/><rect y="192" width="640" height="3" fill="#eee" opacity=".7"/>`;const k0=i%5;
+  for(let k=0;k<5;k++){b+=`<rect x="${20+k*122}" y="28" width="110" height="130" fill="#b9c79a" stroke="#fff" stroke-width="2"/>`;b+=`<rect x="${20+k*122}" y="232" width="110" height="140" fill="${k==k0?"#35b97a":"#b9c79a"}" ${k==k0?'opacity=".85"':""} stroke="#fff" stroke-width="${k==k0?4:2}"/>`;if(k!=k0&&r()>.3)b+=`<rect x="${40+k*122}" y="${250}" width="66" height="44" fill="#c9b79b" stroke="#fff"/>`}
+  for(let k=0;k<9;k++)b+=`<circle cx="${(15+r()*610).toFixed(0)}" cy="${r()>.5?(10+r()*14).toFixed(0):(380+r()*14).toFixed(0)}" r="${(5+r()*5).toFixed(0)}" fill="#5f8f4e"/>`;
+  b+=`<text x="${20+k0*122+55}" y="${300}" font-size="18" font-weight="700" font-family="system-ui" fill="#fff" text-anchor="middle">${id}</text><text x="${20+k0*122+55}" y="320" font-size="12" font-family="system-ui" fill="#fff" text-anchor="middle">40 m × 30 m</text><circle cx="590" cy="66" r="26" fill="#fff" opacity=".85"/><path d="M590 44 L598 70 L590 64 L582 70Z" fill="#1f7a4d"/><text x="590" y="86" font-size="11" font-family="system-ui" font-weight="700" text-anchor="middle" fill="#14211a">N</text>`}
+ if(v==3){for(let k=0;k<3;k++)t+=tree(70+r()*480,215+r()*20,.8+r()*.5);let fn="";for(let k=0;k<6;k++){const x=30+k*108;fn+=`<rect x="${x}" y="245" width="14" height="115" fill="#8d8d92"/><rect x="${x-3}" y="240" width="20" height="8" fill="#a9a9ae"/>`}
+  b=sky+`${hills(185,55,"#7f9c8f",.7)}${hills(210,45,"#5f7f6e",.85)}<rect y="235" width="640" height="165" fill="#cdb48a"/>${t}${fn}<g stroke="#555" stroke-width="2"><line x1="0" y1="268" x2="640" y2="268"/><line x1="0" y1="298" x2="640" y2="298"/><line x1="0" y1="328" x2="640" y2="328"/></g><rect x="390" y="95" width="210" height="125" rx="8" fill="#fff" stroke="#1f7a4d" stroke-width="3"/><rect x="390" y="95" width="210" height="30" rx="8" fill="#1f7a4d"/><text x="495" y="116" font-size="15" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">${sale}</text><text x="495" y="148" font-size="17" font-family="system-ui" font-weight="700" fill="#14211a" text-anchor="middle">PLOT ${id}</text><text x="495" y="170" font-size="12" font-family="system-ui" fill="#14211a" text-anchor="middle">${COL[c].n}</text><text x="495" y="190" font-size="12" font-family="system-ui" fill="#14211a" text-anchor="middle">${sq} sq yd · ${FACE[i%4]} facing</text><text x="495" y="208" font-size="11" font-family="system-ui" fill="#58675e" text-anchor="middle">Khasra ${CM[i].khasra}</text><rect x="420" y="220" width="8" height="40" fill="#8d8d92"/><rect x="560" y="220" width="8" height="40" fill="#8d8d92"/>`}
+ return`<svg viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plot ${id} ${ANG[v]}"><defs><linearGradient id="sk${i}${v}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAL[0]}"/><stop offset="1" stop-color="${PAL[1]}"/></linearGradient></defs>${b}${cap(ANG[v])}</svg>`}
+const pics=i=>(ST.photos[P[i].id]||[]).filter(u=>/^data:image\//.test(u)).map(u=>`<img src="${u}" alt="Plot photo">`).concat([0,1,2,3].map(v=>art(i,v)));
+function upPhoto(i,inp){const f=inp.files[0];if(!f||!/^image\//.test(f.type))return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,640/im.width),c2=document.createElement("canvas");c2.width=im.width*k;c2.height=im.height*k;c2.getContext("2d").drawImage(im,0,0,c2.width,c2.height);const a=(ST.photos[P[i].id]=ST.photos[P[i].id]||[]);if(a.length>=3)a.shift();a.push(c2.toDataURL("image/jpeg",.7));save();if(!$("vMkt").hidden)mktRender();else sellRender()};im.src=rd.result};rd.readAsDataURL(f)}
+// ===== navigation =====
+const goHome=()=>{if(SES)enter();else show("vLogin")};
+let MK={mode:"list",sel:null,col:"",max:"",sort:"p",g:0,cg:0};
+function goMkt(){MK.mode="list";MK.sel=null;show("vMkt");mktRender()}
+function goTrack(){MK.mode="track";show("vMkt");mktRender()}
+function cardHtml(i){const a=asking(i),sq=area(P[i].true)*SQY,c=COL[Math.floor(i/5)];return`<div class="pcard" onclick="MK.mode='list';MK.sel=${i};MK.g=0;show('vMkt');mktRender()">${pics(i)[0]}<div class="pb"><b>${P[i].id} · ${c.n}</b><div class="big">${inr(a)}</div><small>${sq.toFixed(0)} sq yd · ${inrF(Math.round(a/sq))}/sq yd · ${FACE[i%4]} facing</small>${openBk(i)?'<span class="pill wn">Booking in progress</span>':'<span class="pill ok">Available</span>'}</div></div>`}
+function mktRender(){if(MK.mode=="track")return trackRender();if(MK.mode=="reg")return regRender();if(MK.sel!=null)return detRender();
+ const ids=P.map((p,i)=>i).filter(i=>asking(i)&&(MK.col===""||Math.floor(i/5)===MK.col)&&(!MK.max||asking(i)<=+MK.max));ids.sort((a,b)=>MK.sort=="p"?asking(a)-asking(b):MK.sort=="h"?asking(b)-asking(a):a-b);
+ $("vMkt").innerHTML=`<div class="band" style="margin-top:8px"><span class="tag2">PLOTS FOR SALE · JAIPUR OUTSKIRTS</span><h1 style="font-size:30px">Buy a plot online</h1><p>Har listing ke saath registered owner ka record, registration cost aur online booking.</p></div>
+<div class="card rq"><div class="srch"><select onchange="MK.col=this.value===''?'':+this.value;mktRender()"><option value="">All colonies</option>${COL.map((c,k)=>`<option value="${k}" ${MK.col===k?"selected":""}>${c.n}</option>`).join("")}</select><select onchange="MK.max=this.value;mktRender()"><option value="">Any budget</option>${[50e6,60e6,70e6,80e6].map(v=>`<option value="${v}" ${MK.max==v?"selected":""}>Up to ${inr(v)}</option>`).join("")}</select><select onchange="MK.sort=this.value;mktRender()"><option value="p" ${MK.sort=="p"?"selected":""}>Price: low to high</option><option value="h" ${MK.sort=="h"?"selected":""}>Price: high to low</option><option value="n" ${MK.sort=="n"?"selected":""}>Plot number</option></select></div><p>${ids.length} plots available</p></div><div class="pg">${ids.map(cardHtml).join("")||"<p>Is filter mein koi plot nahi.</p>"}</div>`}
+function detRender(){const i=MK.sel,c=COL[Math.floor(i/5)],a=asking(i),sq=area(P[i].true)*SQY,ps=pics(i),g=Math.min(MK.g||0,ps.length-1),can=SES&&(SES.role=="o"||(SES.role=="c"&&SES.i==i)),bk=openBk(i),dp=duty(a||0,+MK.cg||0);
+ $("vMkt").innerHTML=`<div style="margin:12px 0"><button class="btn s" onclick="MK.sel=null;mktRender()">← All plots</button></div>
+<div class="g2" style="grid-template-columns:1.3fr 1fr"><div class="card"><div class="gal">${ps[g]}</div><div class="th">${ps.map((x,k)=>`<div class="${k==g?"on":""}" onclick="MK.g=${k};detRender()">${x}</div>`).join("")}</div>${can?`<label class="f">Add a real photo of this plot</label><input type="file" accept="image/*" onchange="upPhoto(${i},this)">`:""}<p style="font-size:12px">Chaar alag angle ki tasveerein (front, sunset side, aerial drone, boundary corner) illustrations hain. Asli photo officer ya plot owner upload kar sakta hai.</p></div>
+<div class="card"><span class="pill ${bk?"wn":a?"ok":"bd"}">${bk?"Booking in progress":a?"Available":"Not for sale"}</span><h2 style="margin:8px 0 2px">Plot ${P[i].id}</h2><p>${c.n}, ${c.z}</p><div class="big">${a?inr(a):"–"}</div><p>${a?inrF(Math.round(a/sq))+" / sq yd":""}</p>
+<div class="tw"><table class="dl"><tr><td>Area</td><td>${area(P[i].true).toFixed(0)} m² · ${sq.toFixed(0)} sq yd</td></tr><tr><td>Size</td><td>40 m × 30 m</td></tr><tr><td>Facing</td><td>${FACE[i%4]}</td></tr><tr><td>Road</td><td>${ROAD[i%8]} ft</td></tr><tr><td>Land use</td><td>${CM[i].use}</td></tr><tr><td>Khasra</td><td>${CM[i].khasra}</td></tr><tr><td>Registered owner</td><td>${esc(cur(i).buyer)}</td></tr><tr><td>Title</td><td>Clear · nil encumbrance (sample)</td></tr><tr><td>Distance</td><td>~${hav(plotLL(i),CITY).toFixed(0)} km from city centre</td></tr></table></div>
+${a&&!bk?`<button class="btn" style="width:100%;margin-top:10px" onclick="startBuy(${i})">Book this plot →</button>`:""}</div></div>
+${a?`<div class="g2"><div class="card"><h3>Registration cost estimate</h3><div class="srch"><select onchange="MK.cg=this.value;detRender()"><option value="0">Buyer: male / joint (6%)</option><option value="1" ${+MK.cg?"selected":""}>Buyer: female (5%)</option></select></div><table class="dl"><tr><td>Plot price</td><td>${inrF(a)}</td></tr><tr><td>Stamp duty</td><td>${inrF(dp.sd)}</td></tr><tr><td>Labour cess (20%)</td><td>${inrF(dp.cs)}</td></tr><tr><td>Registration fee (1%)</td><td>${inrF(dp.rg)}</td></tr><tr><td><b>Total outgo</b></td><td><b>${inrF(a+dp.tot)}</b></td></tr><tr><td>Booking token (1%)</td><td>${inrF(tokenOf(a))}</td></tr></table></div>
+<div class="card"><h3>Documents you will need</h3><p>Aadhaar card · PAN card · passport-size photo · address proof (bank statement / utility bill) · optional: loan sanction letter.</p><p>Booking ke time ye sab maange jate hain. Officer verify karke sale deed register karta hai.</p></div></div>`:""}
+<div class="card rq"><h3>Ownership &amp; registration history</h3>${histHtml(i)}</div>`}
+// ===== buy wizard =====
+let BUY=null;
+function startBuy(i){if(openBk(i)||!asking(i))return;BUY={i,price:asking(i),step:1,pay:"upi",err:"",f:{name:"",mobile:"",email:"",gender:"0",addr:"",aadhaar:"",pan:"",photo:"",idf:"",addrf:"",panf:"",bank:""}};show("vBuy");buyRender()}
+const bIn=(k,l,ph,t)=>`<label class="f">${l}</label><input type="${t||"text"}" value="${esc(BUY.f[k])}" placeholder="${ph||""}" oninput="BUY.f.${k}=this.value">`;
+const bFl=(k,l,req)=>`<label class="f">${l} <span class="pill ${req?"bd":"wn"}">${req?"Required":"Optional"}</span></label><input type="file" accept="image/*,.pdf" onchange="bFile('${k}',this)">${BUY.f[k]?` <small>✔ ${esc(BUY.f[k])}</small>`:""}`;
+function bFile(k,inp){const f=inp.files[0];if(!f){BUY.f[k]="";return}if(f.size>5*1048576||!/^(image\/|application\/pdf)/.test(f.type)){BUY.err="File 5 MB se chhoti aur image ya PDF honi chahiye.";BUY.f[k=k]=""}else{BUY.err="";BUY.f[k]=f.name}buyRender()}
+function bNext(){const f=BUY.f;BUY.err="";
+ if(BUY.step==1){if(f.name.trim().length<3)BUY.err="Poora naam likho.";else if(!/^[6-9]\d{9}$/.test(f.mobile.replace(/\s/g,"")))BUY.err="10 digit ka sahi mobile number daalo.";else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email))BUY.err="Sahi email daalo.";else if(f.addr.trim().length<10)BUY.err="Poora address likho."}
+ if(BUY.step==2){const aa=f.aadhaar.replace(/\s/g,""),pn=f.pan.toUpperCase().trim();if(!/^\d{12}$/.test(aa))BUY.err="Aadhaar number 12 digit ka hona chahiye.";else if(!/^[A-Z]{5}\d{4}[A-Z]$/.test(pn))BUY.err="PAN format galat hai (jaise ABCDE1234F).";else if(!f.idf||!f.panf||!f.photo||!f.addrf)BUY.err="Aadhaar copy, PAN copy, passport photo aur address proof upload karna zaroori hai."}
+ if(!BUY.err)BUY.step++;buyRender()}
+const bBack=()=>{BUY.step--;BUY.err="";buyRender()};
+function buyRender(){const b=BUY,i=b.i,c=COL[Math.floor(i/5)],a=b.price,tk=tokenOf(a),dp=duty(a,+b.f.gender);
+ let h=`<div class="steps2">${["Your details","KYC documents","Review &amp; pay","Confirmed"].map((t,k)=>`<div class="st ${b.step==k+1?"on":b.step>k+1?"dn":""}">${k+1}. ${t}</div>`).join("")}</div>${b.err?`<div class="box" style="color:var(--bad)">${esc(b.err)}</div>`:""}
+<div class="g2" style="grid-template-columns:1.4fr 1fr"><div class="card">`;
+ if(b.step==1)h+=`<h3>Buyer details</h3>${bIn("name","Full name (as on Aadhaar)","Ramesh Kumar")}${bIn("mobile","Mobile number","98xxxxxxxx")}${bIn("email","Email","name@example.com")}<label class="f">Buyer category (decides stamp duty)</label><select onchange="BUY.f.gender=this.value"><option value="0" ${b.f.gender=="0"?"selected":""}>Male / joint ownership (6%)</option><option value="1" ${b.f.gender=="1"?"selected":""}>Female (5%)</option></select>${bIn("addr","Current address","House no., street, city, PIN")}<button class="btn" style="margin-top:12px" onclick="bNext()">Next: KYC documents →</button>`;
+ if(b.step==2)h+=`<h3>KYC documents</h3><p>Demo: files browser se bahar nahi jaati, sirf file ka naam save hota hai. Aadhaar/PAN number masked store hota hai.</p>${bIn("aadhaar","Aadhaar number (12 digits)","1234 5678 9012")}${bIn("pan","PAN number","ABCDE1234F")}${bFl("idf","Aadhaar card copy",1)}${bFl("panf","PAN card copy",1)}${bFl("photo","Passport-size photograph",1)}${bFl("addrf","Address proof (bank statement / electricity bill)",1)}${bFl("bank","Loan sanction letter (if buying with a home loan)",0)}<div style="margin-top:12px"><button class="btn s" onclick="bBack()">← Back</button><button class="btn" onclick="bNext()">Next: Review &amp; pay →</button></div>`;
+ if(b.step==3)h+=`<h3>Review &amp; pay booking token</h3><table class="dl"><tr><td>Buyer</td><td>${esc(b.f.name)} · ${esc(b.f.mobile)}</td></tr><tr><td>Documents</td><td>${esc([b.f.idf,b.f.panf,b.f.photo,b.f.addrf,b.f.bank].filter(Boolean).join(", "))}</td></tr><tr><td>Plot price</td><td>${inrF(a)}</td></tr><tr><td>Stamp duty + cess + fee (at registry)</td><td>${inrF(dp.tot)}</td></tr><tr><td><b>Total outgo</b></td><td><b>${inrF(a+dp.tot)}</b></td></tr><tr><td><b>Token payable now (1%)</b></td><td><b>${inrF(tk)}</b></td></tr></table>
+<label class="f">Payment method (demo, no real money)</label><select onchange="BUY.pay=this.value"><option value="upi" ${b.pay=="upi"?"selected":""}>UPI</option><option value="card" ${b.pay=="card"?"selected":""}>Debit / credit card</option><option value="nb" ${b.pay=="nb"?"selected":""}>Net banking</option></select>
+<div style="margin-top:12px"><button class="btn s" onclick="bBack()">← Back</button><button class="btn" id="payB" onclick="bPay()">Pay ${inrF(tk)} token</button></div>`;
+ if(b.step==4)h+=`<h3>✔ Booking confirmed</h3><p class="big">${b.bid}</p><p>Plot ${P[i].id} aapke liye hold ho gaya hai. Token ${inrF(tk)} receive hua (demo).</p><div class="tl"><div><b>Token paid</b><small>Done</small></div><div><b>Document verification</b><small>Officer review kar raha hai</small></div><div><b>Sale deed registration</b><small>Verification ke baad, aapke naam par</small></div></div><p>Status track karne ke liye Booking ID aur mobile number se "Track booking" kholo.</p><button class="btn" onclick="TR={id:'${b.bid}',mob:'${esc(b.f.mobile.replace(/\s/g,""))}',res:null};goTrack();doTrack()">Track this booking</button><button class="btn s" onclick="goMkt()">More plots</button>`;
+ h+=`</div><div class="card"><div class="gal">${pics(i)[0]}</div><h3 style="margin-top:10px">Plot ${P[i].id} · ${c.n}</h3><p>${(area(P[i].true)*SQY).toFixed(0)} sq yd · ${FACE[i%4]} facing</p><div class="big">${inr(a)}</div></div></div>`;
+ $("vBuy").innerHTML=h}
+function bPay(){const b=BUY;if(openBk(b.i)){b.err="Is plot par kisi aur ki booking chal rahi hai.";b.step=3;return buyRender()}
+ $("payB").disabled=true;$("payB").textContent="Processing…";
+ setTimeout(()=>{const f=b.f,aa=f.aadhaar.replace(/\s/g,""),pn=f.pan.toUpperCase().trim(),id="BK-2026-"+String(10000+ST.book.length*37+Math.floor(Math.random()*30)).slice(-5);
+ ST.book.push({id,i:b.i,pid:P[b.i].id,price:b.price,token:tokenOf(b.price),pay:b.pay,date:new Date().toISOString().slice(0,10),st:"Under review",buyer:{name:f.name.trim(),mobile:f.mobile.replace(/\s/g,""),email:f.email.trim(),f:+f.gender,addr:f.addr.trim(),aad:"XXXX XXXX "+aa.slice(8),pan:"XXXXX"+pn.slice(5),docs:[f.idf,f.panf,f.photo,f.addrf,f.bank].filter(Boolean)}});save();b.bid=id;b.step=4;buyRender()},1200)}
+// ===== tracking =====
+let TR={id:"",mob:"",res:null};
+function trackRender(){const r=TR.res;$("vMkt").innerHTML=`<div class="band" style="margin-top:8px"><span class="tag2">TRACK BOOKING</span><h1 style="font-size:28px">Check your booking status</h1></div><div class="card rq"><div class="srch"><input type="text" id="ti" placeholder="Booking ID (BK-2026-xxxxx)" value="${esc(TR.id)}"><input type="text" id="tm" placeholder="Buyer mobile number" value="${esc(TR.mob)}"><button class="btn" onclick="doTrack()">Check status</button></div>${r===null?"":r===false?'<p style="color:var(--bad)">Booking nahi mili. ID aur mobile number check karo.</p>':trackHtml(r)}</div>`}
+function doTrack(){if($("ti")){TR.id=$("ti").value.trim().toUpperCase();TR.mob=$("tm").value.replace(/\s/g,"")}TR.res=ST.book.find(b=>b.id==TR.id&&b.buyer.mobile==TR.mob)||false;trackRender()}
+function trackHtml(b){const done=b.st=="Completed",rej=b.st=="Rejected",d=done?deeds(b.i).slice(-1)[0]:null;return`<h3>${esc(b.id)} · Plot ${b.pid} · ${inrF(b.price)}</h3><div class="tl"><div><b>Token paid</b> (${inrF(b.token)})<small>${b.date}</small></div><div><b>Documents ${rej?"rejected":done?"verified":"under review"}</b><small>${esc(b.buyer.docs.join(", "))}</small></div><div><b>Sale deed ${done?"registered":rej?"not done":"pending"}</b><small>${done?esc(d.doc)+" · plot ab aapke naam hai. Dashboard dekhne ke liye mobile + OTP se login karo.":rej?"Token refund process hoga (demo)":"Officer verification ke baad"}</small></div></div>`}
+// ===== seller =====
+function sellRender(){const e=$("sellC");if(!e||!SES||SES.role!="c")return;const i=SES.i,a=asking(i),bk=openBk(i);
+ e.innerHTML=`<h3>Sell this plot</h3>`+(bk?`<p>Is plot par booking <b>${esc(bk.id)}</b> chal rahi hai. Officer verification ke baad registry hogi.</p>`:a?`<p>Marketplace par listed: <b>${inrF(a)}</b></p><button class="btn" onclick="MK.mode='list';MK.sel=${i};MK.g=0;show('vMkt');mktRender()">View public listing</button><button class="btn s" onclick="unlist()">Remove listing</button>`:`<p>Apna plot marketplace par list karo. Suggested price: ${inrF(askOf(i))}</p><div class="srch"><input type="text" id="sa" inputmode="numeric" value="${askOf(i)}"><button class="btn" onclick="listIt()">List for sale</button></div>`)+`<label class="f">Plot ki asli photo upload karo</label><input type="file" accept="image/*" onchange="upPhoto(${i},this)"><p style="font-size:12px">${(ST.photos[P[i].id]||[]).length} photo(s) uploaded</p>`}
+function listIt(){const v=+$("sa").value.replace(/\D/g,"");if(v<1e6)return;ST.sale[P[SES.i].id]=v;save();citRender("✔ Plot marketplace par list ho gaya.")}
+function unlist(){ST.sale[P[SES.i].id]=null;save();citRender("Listing hata di gayi.")}
+// ===== officer: bookings =====
+function doDeed(i,b,v,f){const n=Object.values(ST.deeds).reduce((a,x)=>a+x.length,0),dt={date:new Date().toISOString().slice(0,10),seller:cur(i).buyer,buyer:b,price:v,doc:"JPR/2026/"+(9001+n),f};(ST.deeds[P[i].id]=ST.deeds[P[i].id]||[]).push(dt);ST.sale[P[i].id]=null;save();return dt}
+function bkRender(){const e=$("bkC");if(!e)return;e.innerHTML=`<h3>Purchase bookings</h3>`+(ST.book.length?`<div class="tw"><table><tr><th>ID</th><th>Plot</th><th>Buyer</th><th>KYC</th><th>Price</th><th>Token</th><th>Status</th><th>Action</th></tr>${ST.book.map((b,k)=>`<tr><td>${esc(b.id)}</td><td>${b.pid}</td><td>${esc(b.buyer.name)}<br><small>${esc(b.buyer.mobile)}</small></td><td><small>Aadhaar ${esc(b.buyer.aad)}<br>PAN ${esc(b.buyer.pan)}<br>${esc(b.buyer.docs.join(", "))}</small></td><td>${inrF(b.price)}</td><td>${inrF(b.token)}</td><td><span class="pill ${b.st=="Completed"?"ok":b.st=="Rejected"?"bd":"wn"}">${b.st}</span></td><td>${b.st=="Under review"?`<button class="btn" onclick="bkDo(${k},1)">Verify &amp; register</button><button class="btn s" onclick="bkDo(${k},0)">Reject</button>`:"–"}</td></tr>`).join("")}</table></div>`:"<p>Abhi koi booking nahi. Marketplace se ek plot book karke dekho.</p>")}
+function bkDo(k,ok){const b=ST.book[k];if(ok){doDeed(b.i,b.buyer.name,b.price,b.buyer.f);b.st="Completed"}else b.st="Rejected";save();bkRender();saleForm()}
+
+function featRender(){const e=$("feat");if(!e)return;const ids=P.map((p,i)=>i).filter(i=>asking(i)).slice(0,3);e.innerHTML=ids.map(cardHtml).join("")||"<p>Abhi koi plot listed nahi.</p>";$("hk").innerHTML=`<div><b>20</b>Registered plots</div><div><b>${P.filter((p,i)=>asking(i)).length}</b>Plots for sale</div><div><b>4</b>Jaipur colonies</div><div><b>${inr(tv)}</b>Total market value</div>`}
+function goLogin(){if(SES)return enter();show("vLogin");lt("c");$("lc").scrollIntoView({behavior:"smooth"})}
+function goSell(){if(SES&&SES.role=="c"){enter();setTimeout(()=>{const e=$("sellC");e&&e.scrollIntoView({behavior:"smooth"})},60)}else if(SES)enter();else{show("vLogin");lt("c");$("err").textContent="Plot bechne ke liye pehle owner login karo (mobile + OTP).";$("lc").scrollIntoView({behavior:"smooth"})}}
+function goReg(){MK.mode="reg";show("vMkt");mktRender()}
+function calc(){const v=+$("cp").value.replace(/\D/g,"")||0,d=duty(v,+$("cg2").value);$("cout").innerHTML=`<table class="dl"><tr><td>Stamp duty</td><td>${inrF(d.sd)}</td></tr><tr><td>Labour cess (20% of duty)</td><td>${inrF(d.cs)}</td></tr><tr><td>Registration fee (1%)</td><td>${inrF(d.rg)}</td></tr><tr><td><b>Total registration cost</b></td><td><b>${inrF(d.tot)}</b></td></tr><tr><td>Booking token (1%)</td><td>${inrF(tokenOf(v))}</td></tr></table>`}
+function regRender(){$("vMkt").innerHTML=`<div class="band" style="margin-top:8px"><span class="tag2">SALE-DEED REGISTRATION</span><h1 style="font-size:30px">Register your property transfer</h1><p>Documents, process aur cost ek jagah. Yahan se booking shuru karo, officer verify karke deed register karta hai.</p><div class="cta"><button class="btn w2" onclick="goMkt()">Start as buyer</button><button class="btn o2" onclick="goSell()">Start as seller</button></div></div>
+<div class="g2"><div class="card"><h3>Registration process</h3><div class="tl"><div><b>1. Agree &amp; book</b><small>Plot chuno, KYC do, 1% token pay karo</small></div><div><b>2. Document verification</b><small>Officer Aadhaar, PAN, photo, address proof check karta hai</small></div><div><b>3. Duty &amp; fee</b><small>Stamp duty, labour cess aur registration fee</small></div><div><b>4. Deed registered</b><small>Deed number milta hai, owner record update hota hai</small></div></div></div>
+<div class="card"><h3>Registration cost calculator</h3><label class="f">Sale price (₹)</label><input type="text" id="cp" inputmode="numeric" value="5000000" oninput="calc()"><label class="f">Buyer category</label><select id="cg2" onchange="calc()"><option value="0">Male / joint (6%)</option><option value="1">Female (5%)</option></select><div id="cout" style="margin-top:10px"></div></div></div>
+<div class="g2"><div class="card"><h3>Buyer documents</h3><p>Aadhaar card · PAN card · passport-size photo · address proof (bank statement / utility bill) · loan sanction letter (optional).</p></div><div class="card"><h3>Seller documents</h3><p>Previous title deed / registered deed · seller ID (Aadhaar, PAN) · latest land tax receipt · encumbrance (no-dues) declaration. Seller owner login se plot list karta hai.</p></div></div>`;calc()}
+if(SES)enter();else show("vLogin");
+</script><div class="w foot"><div class="fc"><div><b>🗺️ GeoHarmonize</b>Prototype for SIH 26013: automated integration &amp; harmonization of geospatial data for urban land records (NAKSHA).</div><div><b>Services</b><a onclick="goMkt()">Buy plots</a><a onclick="goSell()">Sell plot</a><a onclick="goReg()">Registration &amp; fees</a><a onclick="goTrack()">Track booking</a></div><div><b>Demo logins</b>Owner: 9829010001 + OTP 482913<br>Officer: officer / naksha@123</div></div>
+<p style="margin-top:14px">Sample owners, deeds and listings. Market rates are indicative (2026 asking-price listings, Housing.com / Square Yards), not official DLC rates. Stamp duty: Rajasthan 6% men / 5% women + 20% labour cess on duty + 1% registration fee; verify on e-Panjiyan. Locations approximate; map schematic; plot pictures are illustrations.</p></div></body></html>
